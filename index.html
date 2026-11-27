@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verbetertijd meten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool for colleagues: calm, clear, no jargon
+   IDEA a correction logbook: one card per stack of copies, sliders for each kind of question, a running tally in the margin
+   PICTURE the live tally: total hours large, split into examen and voorexamens, one bar per evaluation
+   COLOUR white paper, ink #141826, ballpoint blue #2347c9 leading, correction red #d93a2b only for the running stopwatch and warnings
+   TYPE Figtree 800 for titles and figures, Figtree for text
+   LAYOUT laptop: form left, sticky tally right; phone: title, intro, form, with a slim sticky total bar at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--ink:light-dark(#141826,#e9ecf5);--muted:light-dark(#555c70,#a7adbf);--line:light-dark(#e2e5ee,#283046);--panel:light-dark(#f4f6fb,#161c2e);--card:light-dark(#ffffff,#141a2b);--blue:light-dark(#2347c9,#7b95ff);--band:light-dark(#2347c9,#18265f);--red:light-dark(#d93a2b,#f0675a);--edge:light-dark(#b9bfcd,#3a4360)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(22px,2.6vw,28px)}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+.top p{color:#e3e8ff;font-size:17px}
+.promise{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 28px;margin-top:20px;font-size:15px;color:#e3e8ff}
+.promise b{display:block;color:#fff;font-size:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:28px;align-items:start}
+.step{margin-bottom:34px}
+.stephead{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:14px}
+.fld{display:grid;gap:5px;align-content:start}
+.fld label,.lab{font-weight:600;font-size:15px}
+.hint{font-size:14px;color:var(--muted)}
+input[type=text],input[type=number]{font:16px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input.bad{border-color:var(--red)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--edge);border-radius:10px;padding:3px;gap:3px;background:var(--panel)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:block;padding:9px 14px;border-radius:7px;font-weight:600;font-size:15px;min-height:40px}
+.seg input:checked+span{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.quiet{background:transparent;color:var(--muted);border-color:var(--line)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ev{margin-bottom:18px}
+.evhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.evhead h3 span{color:var(--muted);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:end;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:14px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.x{border:0;background:transparent;color:var(--muted);font-size:22px;width:44px;height:44px;cursor:pointer;border-radius:8px}
+.x:hover{color:var(--red);background:var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:20px;font-size:15px;font-weight:600;color:var(--muted)}
+.chip input:checked+span{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,var(--card))}
+.chip input:checked+span::before{content:"\2713"}
+.chip input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+.parts{margin-top:14px;border-top:1px solid var(--line)}
+.part{display:grid;grid-template-columns:minmax(10em,14em) minmax(0,1fr) 6.2em;gap:6px 16px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.part .lab{display:block}
+.part .hint{display:block;font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);background:transparent;margin:0}
+.part input[type=number]{min-height:40px}
+.sum{display:flex;justify-content:space-between;gap:12px;padding:10px 0 0;font-weight:600}
+.sum b{font-size:20px;font-variant-numeric:tabular-nums}
+.result{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--panel);font-size:15px}
+.result b{font-size:20px;font-variant-numeric:tabular-nums}
+.sw{margin-top:12px;border:1px dashed var(--edge);border-radius:10px;padding:14px}
+.sw summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:28px}
+.clock{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:8px 0}
+.clock.on{color:var(--red)}
+.aside{position:sticky;top:16px}
+.total{font-size:clamp(44px,6vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.split div{background:var(--panel);border-radius:8px;padding:10px 12px}
+.split b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.split span{font-size:14px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bar .t{grid-column:1/-1;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.bar .t i.v{background:color-mix(in srgb,var(--blue) 50%,var(--bg))}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{background:color-mix(in srgb,var(--red) 11%,var(--card));border-radius:8px;padding:10px 12px;font-size:15px;margin-top:12px}
+.ok{background:color-mix(in srgb,var(--blue) 10%,var(--card));border-radius:8px;padding:10px 12px;font-size:15px;margin-top:12px}
+.status{font-size:14px;color:var(--muted);min-height:1.4em;margin-top:6px}
+.bottombar{display:none}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.confirm{display:none;margin-top:10px}
+.confirm.show{display:block}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.aside{position:static}.bottombar{display:flex;position:sticky;bottom:0;z-index:5;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:var(--band);color:#fff;font-weight:600}.bottombar b{font-size:22px;font-variant-numeric:tabular-nums}.bottombar a{color:#fff}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:5px 3px}.clock{font-size:36px}.part{grid-template-columns:minmax(0,1fr) 5.6em}.part .pl{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.bar .t i{transition:width .3s ease}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Hoeveel tijd vraagt verbeteren?</h1>
+    <p style="margin-top:12px">Met deze tool hou je bij hoeveel tijd je besteedt aan het verbeteren van je examen en je summatieve voorexamens. De vakgroepen Nederlands, Frans en Engels verzamelen deze cijfers om een eerlijkere berekening van de examentoezichten te onderbouwen. Hoe meer collega's meedoen, hoe sterker het voorstel.</p>
+    <div class="promise">
+      <div><b>Anoniem</b>Je naam wordt niet gevraagd, alleen je vak of vakken.</div>
+      <div><b>Geen leerlingennamen</b>Je geeft alleen klassen en aantallen leerlingen op.</div>
+      <div><b>Bij jou tot je exporteert</b>Je invoer blijft in je eigen browser. Je kunt later verder werken.</div>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap layout">
+    <div>
+      <section class="step" aria-labelledby="h1s">
+        <div class="stephead"><span class="num">1</span><h2 id="h1s">Over jou en je klassen</h2></div>
+        <div class="card">
+          <div class="grid">
+            <div class="fld"><label for="vakken">Vak of vakken</label><input type="text" id="vakken" placeholder="bv. Nederlands, Engels" autocomplete="off"><span class="hint">Verplicht. Scheid meerdere vakken met een komma.</span></div>
+            <div class="fld"><label for="periode">Examenperiode</label><input type="text" id="periode" placeholder="bv. december 2026" autocomplete="off"></div>
+          </div>
+          <div class="lab" style="margin-top:18px">Je klassen</div>
+          <p class="hint">Vul ze één keer in. Elke evaluatie hieronder neemt ze automatisch over; per evaluatie kun je klassen uitvinken.</p>
+          <div class="scroll"><table><thead><tr><th>Klas</th><th class="n">Leerlingen</th><th></th></tr></thead><tbody id="kt"></tbody></table></div>
+          <div class="btns" style="margin-top:8px"><button class="btn ghost" type="button" id="addKlas">Klas toevoegen</button></div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="h2s">
+        <div class="stephead"><span class="num">2</span><h2 id="h2s">Je evaluaties</h2></div>
+        <p class="hint">Je examen en de vier summatieve vaardigheidsevaluaties staan al klaar. Geef per evaluatie met de schuifjes aan hoeveel minuten je per kopij besteedt aan elk soort vragen. Een onderdeel dat niet voorkomt, laat je op 0. Weet je je tijd niet precies? Meet ze met de stopwatch terwijl je een paar kopijen verbetert.</p>
+        <div id="evals"></div>
+        <div class="btns"><button class="btn ghost" type="button" id="addEv">Andere evaluatie toevoegen</button></div>
+      </section>
+
+      <section class="step" aria-labelledby="h3s" id="overzicht">
+        <div class="stephead"><span class="num">3</span><h2 id="h3s">Overzicht en exporteren</h2></div>
+        <div class="card">
+          <div class="scroll"><table><thead><tr><th>Evaluatie</th><th>Soort</th><th class="n">Kopijen</th><th class="n">Min. per kopij</th><th class="n">Uren</th></tr></thead><tbody id="ovt"></tbody></table></div>
+          <div id="checks"></div>
+          <div class="btns" style="margin-top:16px"><button class="btn" type="button" id="pdfBtn" disabled>Exporteren als pdf</button><button class="btn ghost" type="button" id="csvBtn" disabled>Gegevens exporteren (csv)</button><button class="btn quiet" type="button" id="clearBtn">Alles wissen</button></div>
+          <div class="status" id="exStatus" aria-live="polite">Exporteren wordt geladen…</div>
+          <div class="confirm warn" id="confirmBox">Al je invoer wordt gewist uit deze browser. Dat kan niet ongedaan gemaakt worden.
+            <div class="btns" style="margin-top:8px"><button class="btn danger" type="button" id="clearYes">Ja, alles wissen</button><button class="btn quiet" type="button" id="clearNo">Annuleren</button></div></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="aside card" aria-live="polite">
+      <div class="hint">Totale verbetertijd</div>
+      <div class="total" id="tot">0 uur</div>
+      <div class="split"><div><b id="totE">0,0</b><span>uur voor het examen</span></div><div><b id="totV">0,0</b><span>uur voor voorexamens</span></div></div>
+      <div id="bars"></div>
+      <p class="hint" style="margin-top:12px">Het totaal rekent mee terwijl je invult.</p>
+    </aside>
+  </div>
+</main>
+
+<div class="bottombar"><span>Totaal <b id="totM">0,0</b> uur</span><a href="#overzicht">Naar overzicht</a></div>
+
+<footer class="band"><div class="wrap">De cijfers worden alleen gebruikt om gemiddelde verbetertijden te berekenen voor het voorstel aan de directie, het LOC en de pedagogische raad.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const PARTS=[["gesloten","Gesloten vragen","of automatisch verbeterd"],["gemengd","Gemengde vragen","open en gesloten door elkaar"],["open","Korte open vragen","met een correctiesleutel"],["rubric","Opdrachten met rubric (R)","bv. schrijftaak, met feedback"],["mondeling","Mondeling of praktisch (M)","afname en beoordeling per leerling"]];
+const PL=Object.fromEntries(PARTS.map(p=>[p[0],p[1]]));
+const KEY="verbetertijd-v2";
+let uid=Date.now();
+const nid=p=>p+(uid++).toString(36);
+const zero=()=>({gesloten:0,gemengd:0,open:0,rubric:0,mondeling:0});
+const newEv=(naam="",soort="examen")=>({id:nid("e"),naam,vak:"",soort,duur:"",mode:"lln",parts:zero(),off:[],klasMin:{},laps:[]});
+const fresh=()=>({vakken:"",periode:"",klassen:[{id:nid("k"),naam:"",lln:""}],evals:[newEv("Examen","examen"),newEv("Schrijven (summatief)","voorexamen"),newEv("Lezen (summatief)","voorexamen"),newEv("Luisteren (summatief)","voorexamen"),newEv("Spreken (summatief)","voorexamen")]});
+let S=fresh();
+try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&Array.isArray(r.evals)&&Array.isArray(r.klassen))S=r}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const x=parseFloat(String(v??"").replace(",","."));return isFinite(x)&&x>=0?x:0};
+const f1=x=>x.toLocaleString("nl-BE",{minimumFractionDigits:1,maximumFractionDigits:1});
+const f2=x=>x.toLocaleString("nl-BE",{minimumFractionDigits:2,maximumFractionDigits:3});
+const $=id=>document.getElementById(id);
+const mmss=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+" min "+String(s%60).padStart(2,"0")+" s"};
+const firstVak=()=>S.vakken.split(",").map(s=>s.trim()).filter(Boolean)[0]||"";
+const vakOf=e=>e.vak.trim()||firstVak();
+const klassenOf=e=>S.klassen.filter(k=>!e.off.includes(k.id));
+const kName=(k,i)=>k.naam.trim()||("Klas "+(i+1));
+
+function calc(e){
+  const ks=klassenOf(e);
+  const lln=ks.reduce((s,k)=>s+num(k.lln),0);
+  const per=PARTS.reduce((s,[p])=>s+num(e.parts[p]),0);
+  const nonM=per-num(e.parts.mondeling);
+  const mins=e.mode==="lln"?per*lln:ks.reduce((s,k)=>s+num(e.klasMin[k.id]),0);
+  const uren=mins/60,perKopij=lln?mins/lln:0,duurU=num(e.duur)/60;
+  const factor=(e.mode==="lln"&&duurU>0&&nonM>0)?(nonM/60)/duurU:null;
+  const missing=[];
+  if(!e.naam.trim())missing.push("naam");
+  if(!vakOf(e))missing.push("vak");
+  if(e.mode==="lln"&&nonM>0&&!num(e.duur))missing.push("duur");
+  if(!lln)missing.push("klassen of leerlingen");
+  if(!mins)missing.push("verbetertijd");
+  return {lln,per,mins,uren,perKopij,factor,missing};
+}
+const label=(e,i)=>e.naam.trim()||("Evaluatie "+(i+1));
+
+function renderKlassen(){
+  $("kt").innerHTML=S.klassen.map(k=>`<tr data-k="${esc(k.id)}"><td><input type="text" data-kf="naam" value="${esc(k.naam)}" placeholder="bv. 5A" aria-label="Klas"></td><td class="n" style="width:8em"><input type="number" data-kf="lln" min="0" step="1" value="${esc(k.lln)}" aria-label="Aantal leerlingen"></td><td style="width:44px"><button class="x" type="button" data-kdel aria-label="Klas verwijderen">×</button></td></tr>`).join("");
+}
+function evCard(e,i){
+  const r=(n,v,l)=>`<label><input type="radio" name="${n}-${esc(e.id)}" value="${v}" data-f="${n}"${e[n]===v?" checked":""}><span>${l}</span></label>`;
+  const chips=S.klassen.length?S.klassen.map((k,j)=>`<label class="chip"><input type="checkbox" data-chip="${esc(k.id)}"${e.off.includes(k.id)?"":" checked"}><span data-klab="${esc(k.id)}">${esc(kName(k,j))} · ${num(k.lln)}</span></label>`).join(""):`<span class="hint">Voeg eerst je klassen toe in stap 1.</span>`;
+  const parts=PARTS.map(([p,l,h])=>`<div class="part"><div class="pl"><span class="lab">${l}</span><span class="hint">${h}</span></div><input type="range" min="0" max="30" step="0.5" value="${Math.min(30,num(e.parts[p]))}" data-part="${p}" aria-label="${l}, minuten per kopij"><div><input type="number" min="0" max="180" step="0.5" value="${num(e.parts[p])}" data-partn="${p}" aria-label="${l}, minuten per kopij"></div></div>`).join("");
+  const klasTable=`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Klas</th><th class="n">Leerlingen</th><th class="n">Minuten voor deze klas</th></tr></thead><tbody>${klassenOf(e).map((k)=>`<tr><td>${esc(kName(k,S.klassen.indexOf(k)))}</td><td class="n">${num(k.lln)}</td><td class="n" style="width:9em"><input type="number" min="0" step="5" data-km="${esc(k.id)}" value="${esc(e.klasMin[k.id]??"")}" aria-label="Minuten voor ${esc(kName(k,S.klassen.indexOf(k)))}"></td></tr>`).join("")||`<tr><td colspan="3" class="hint">Geen klassen aangevinkt.</td></tr>`}</tbody></table></div>`;
+  return `<article class="card ev" data-id="${esc(e.id)}">
+  <div class="evhead"><h3>Evaluatie ${i+1} <span data-o="title">${e.naam.trim()?"· "+esc(e.naam):""}</span></h3>
+    <div class="btns"><button class="btn quiet" type="button" data-act="copy">Kopiëren</button><button class="btn quiet" type="button" data-act="del">Verwijderen</button></div></div>
+  <div class="grid">
+    <div class="fld"><label for="n-${esc(e.id)}">Naam van de evaluatie</label><input type="text" id="n-${esc(e.id)}" data-f="naam" value="${esc(e.naam)}" placeholder="bv. Schrijfopdracht 5e jaar"></div>
+    <div class="fld"><label for="v-${esc(e.id)}">Vak</label><input type="text" id="v-${esc(e.id)}" data-f="vak" value="${esc(e.vak)}" placeholder="${esc(firstVak()||"bv. Nederlands")}"></div>
+    <div class="fld"><label for="d-${esc(e.id)}">Duur van de evaluatie (minuten)</label><input type="number" id="d-${esc(e.id)}" data-f="duur" min="0" step="5" value="${esc(e.duur)}"><span class="hint">Niet nodig voor een mondeling.</span></div>
+  </div>
+  <div class="row">
+    <div class="fld"><span class="lab">Examen of voorexamen?</span><div class="seg">${r("soort","examen","Examen")}${r("soort","voorexamen","Voorexamen")}</div></div>
+    <div class="fld"><span class="lab">Hoe geef je je tijd op?</span><div class="seg">${r("mode","lln","Per kopij")}${r("mode","klas","Per klas")}</div></div>
+  </div>
+  <div class="fld" style="margin-top:14px"><span class="lab">Klassen</span><div class="chips">${chips}</div></div>
+  ${e.mode==="lln"?`<div class="parts"><div class="lab" style="margin-top:12px">Verbetertijd per kopij, per soort vragen (minuten)</div>${parts}<div class="sum"><span>Samen per kopij</span><b data-o="per"></b></div></div>
+  <details class="sw"${e.laps.length?" open":""}><summary>Tijd meten met de stopwatch</summary>
+    <p class="hint" style="margin-top:8px">Start bij je eerste kopij en druk op “Kopij klaar” na elke kopij. Stel daarna de schuifjes zo in dat hun som ongeveer je gemeten gemiddelde is.</p>
+    <div class="clock" data-o="clock">0 min 00 s</div>
+    <div class="btns"><button class="btn" type="button" data-act="sw">Start</button><button class="btn ghost" type="button" data-act="lap">Kopij klaar</button><button class="btn quiet" type="button" data-act="swReset">Opnieuw</button></div>
+    <div class="hint" data-o="laps" style="margin-top:8px"></div></details>`:klasTable}
+  <div class="result" data-o="res"></div>
+</article>`;
+}
+function renderEvals(){$("evals").innerHTML=S.evals.map(evCard).join("");refresh()}
+function renderTop(){$("vakken").value=S.vakken;$("periode").value=S.periode;renderKlassen()}
+
+function refresh(){
+  const res=S.evals.map(calc);
+  S.evals.forEach((e,i)=>{const c=document.querySelector(`.ev[data-id="${CSS.escape(e.id)}"]`);if(!c)return;const r=res[i];
+    c.querySelector('[data-o="title"]').textContent=e.naam.trim()?"· "+e.naam:"";
+    const pe=c.querySelector('[data-o="per"]');if(pe)pe.textContent=f1(r.per)+" min";
+    c.querySelector('[data-o="res"]').innerHTML=r.uren>0?`<b>${f1(r.uren)} uur</b> verbetertijd · ${r.lln} kopijen · gemiddeld ${mmss(r.perKopij*60)} per kopij`:(r.lln?`Stel je verbetertijd in om het totaal te zien.`:`Vink minstens één klas aan om het totaal te zien.`);
+    const lp=c.querySelector('[data-o="laps"]');if(lp)lp.textContent=e.laps.length?`${e.laps.length} ${e.laps.length===1?"kopij":"kopijen"} gemeten · gemiddeld ${mmss(e.laps.reduce((a,b)=>a+b,0)/e.laps.length)} per kopij · schuifjes samen ${f1(r.per)} min`:"Nog geen kopijen gemeten.";
+    const vi=c.querySelector('[data-f="vak"]');if(vi)vi.placeholder=firstVak()||"bv. Nederlands";
+    S.klassen.forEach((k,j)=>{const s=c.querySelector(`[data-klab="${CSS.escape(k.id)}"]`);if(s)s.textContent=kName(k,j)+" · "+num(k.lln)});
+    c.querySelectorAll("[data-f]").forEach(el=>{const f=el.dataset.f;const bad=TOUCHED.has(e.id)&&((f==="naam"&&!e.naam.trim())||(f==="vak"&&!vakOf(e))||(f==="duur"&&r.missing.includes("duur")));el.classList.toggle("bad",bad)});
+  });
+  const tot=res.reduce((s,r)=>s+r.uren,0),tE=res.reduce((s,r,i)=>s+(S.evals[i].soort==="examen"?r.uren:0),0);
+  $("tot").textContent=f1(tot)+" uur";$("totE").textContent=f1(tE);$("totV").textContent=f1(tot-tE);$("totM").textContent=f1(tot);
+  const mx=Math.max(1,...res.map(r=>r.uren));
+  $("bars").innerHTML=S.evals.map((e,i)=>`<div class="bar"><span class="nm">${esc(label(e,i))}</span><span class="n">${f1(res[i].uren)} u</span><span class="t"><i class="${e.soort==="voorexamen"?"v":""}" style="width:${(res[i].uren/mx*100).toFixed(1)}%"></i></span></div>`).join("")||`<p class="hint">Nog geen evaluaties.</p>`;
+  $("ovt").innerHTML=S.evals.map((e,i)=>{const r=res[i];return `<tr><td>${esc(label(e,i))}</td><td>${e.soort==="examen"?"Examen":"Voorexamen"}</td><td class="n">${r.lln}</td><td class="n">${r.lln&&r.mins?f1(r.perKopij):"–"}</td><td class="n"><b>${f1(r.uren)}</b></td></tr>`}).join("")+`<tr><td><b>Totaal</b></td><td></td><td class="n">${res.reduce((s,r)=>s+r.lln,0)}</td><td></td><td class="n"><b>${f1(tot)}</b></td></tr>`;
+  const probs=[];
+  if(!firstVak())probs.push("Vul in stap 1 je vak of vakken in.");
+  if(!S.klassen.some(k=>num(k.lln)))probs.push("Vul in stap 1 je klassen en het aantal leerlingen in.");
+  S.evals.forEach((e,i)=>{if(res[i].missing.length)probs.push(`${label(e,i)}: ${res[i].missing.join(", ")} ontbreekt.`)});
+  if(!S.evals.length)probs.push("Voeg minstens één evaluatie toe.");
+  $("checks").innerHTML=probs.length?`<div class="warn"><b>Nog aan te vullen</b><br>${probs.map(esc).join("<br>")}<br><span class="hint">Een onderdeel dat je niet afneemt, kun je verwijderen. Exporteren kan al.</span></div>`:`<div class="ok">Alles is ingevuld. Je kunt exporteren.</div>`;
+  $("vakken").classList.toggle("bad",!firstVak()&&TOUCHED.has("top"));
+  save();
+}
+const TOUCHED=new Set();
+
+/* events: step 1 */
+$("vakken").addEventListener("input",ev=>{S.vakken=ev.target.value;TOUCHED.add("top");refresh()});
+$("periode").addEventListener("input",ev=>{S.periode=ev.target.value;refresh()});
+$("kt").addEventListener("input",ev=>{const f=ev.target.dataset.kf;if(!f)return;const k=S.klassen.find(x=>x.id===ev.target.closest("tr").dataset.k);if(k){k[f]=ev.target.value;refresh()}});
+$("kt").addEventListener("change",()=>{if(S.evals.some(e=>e.mode==="klas"))renderEvals()});
+$("kt").addEventListener("click",ev=>{const b=ev.target.closest("[data-kdel]");if(!b)return;const id=b.closest("tr").dataset.k;S.klassen=S.klassen.filter(k=>k.id!==id);S.evals.forEach(e=>{e.off=e.off.filter(x=>x!==id);delete e.klasMin[id]});renderKlassen();renderEvals()});
+$("addKlas").addEventListener("click",()=>{const k={id:nid("k"),naam:"",lln:""};S.klassen.push(k);renderKlassen();renderEvals();const el=document.querySelector(`#kt [data-k="${CSS.escape(k.id)}"] input`);if(el)el.focus()});
+
+/* events: evaluations */
+const EV=$("evals");
+const evOf=el=>{const c=el.closest(".ev");return c?S.evals.find(x=>x.id===c.dataset.id):null};
+EV.addEventListener("input",ev=>{
+  const t=ev.target,e=evOf(t);if(!e)return;TOUCHED.add(e.id);const c=t.closest(".ev");
+  if(t.dataset.part){const p=t.dataset.part;e.parts[p]=num(t.value);const n=c.querySelector(`[data-partn="${p}"]`);if(n)n.value=e.parts[p];refresh();return}
+  if(t.dataset.partn){const p=t.dataset.partn;e.parts[p]=num(t.value);const s=c.querySelector(`[data-part="${p}"]`);if(s)s.value=Math.min(30,e.parts[p]);refresh();return}
+  if(t.dataset.km){e.klasMin[t.dataset.km]=t.value;refresh();return}
+  if(t.dataset.chip){const id=t.dataset.chip;e.off=t.checked?e.off.filter(x=>x!==id):[...e.off,id];if(e.mode==="klas")renderEvals();else refresh();return}
+  const f=t.dataset.f;if(!f)return;
+  if(f==="soort"||f==="mode"){e[f]=t.value;renderEvals();return}
+  e[f]=t.value;refresh();
+});
+EV.addEventListener("change",ev=>{const t=ev.target,e=evOf(t);if(!e)return;
+  if(t.dataset.chip){const id=t.dataset.chip,want=!t.checked;if(e.off.includes(id)!==want){e.off=want?[...e.off,id]:e.off.filter(x=>x!==id);if(e.mode==="klas")renderEvals();else refresh()}return}
+  const f=t.dataset.f;if((f==="soort"||f==="mode")&&e[f]!==t.value){e[f]=t.value;renderEvals()}});
+
+let SW={id:null,run:false,t0:0,acc:0},tick=null;
+const elapsed=()=>SW.acc+(SW.run?(Date.now()-SW.t0)/1000:0);
+function paintClock(){document.querySelectorAll(".ev").forEach(c=>{const el=c.querySelector('[data-o="clock"]');if(!el)return;const me=c.dataset.id===SW.id;el.textContent=mmss(me?elapsed():0);el.classList.toggle("on",me&&SW.run);const b=c.querySelector('[data-act="sw"]');if(b)b.textContent=me&&SW.run?"Pauze":(me&&SW.acc>0?"Verder":"Start")})}
+EV.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;const e=evOf(b);if(!e)return;const a=b.dataset.act;
+  if(a==="del"){S.evals=S.evals.filter(x=>x!==e);if(SW.id===e.id){SW={id:null,run:false,t0:0,acc:0};clearInterval(tick)}renderEvals();return}
+  if(a==="copy"){const cp=JSON.parse(JSON.stringify(e));cp.id=nid("e");cp.naam=e.naam?e.naam+" (kopie)":"";cp.laps=[];S.evals.splice(S.evals.indexOf(e)+1,0,cp);renderEvals();return}
+  if(a==="sw"){if(SW.id!==e.id){SW={id:e.id,run:false,t0:0,acc:0}}if(SW.run){SW.acc=elapsed();SW.run=false}else{SW.run=true;SW.t0=Date.now()}
+    clearInterval(tick);if(SW.run)tick=setInterval(paintClock,250);paintClock();return}
+  if(a==="lap"){if(SW.id!==e.id||elapsed()<1)return;e.laps.push(Math.round(elapsed()));SW.acc=0;SW.t0=Date.now();paintClock();refresh();return}
+  if(a==="swReset"){e.laps=[];if(SW.id===e.id){SW={id:null,run:false,t0:0,acc:0};clearInterval(tick)}paintClock();refresh();return}
+});
+$("addEv").addEventListener("click",()=>{const e=newEv("","examen");S.evals.push(e);renderEvals();const el=$("n-"+e.id);if(el){el.scrollIntoView({block:"center"});el.focus()}});
+$("clearBtn").addEventListener("click",()=>$("confirmBox").classList.add("show"));
+$("clearNo").addEventListener("click",()=>$("confirmBox").classList.remove("show"));
+$("clearYes").addEventListener("click",()=>{S=fresh();TOUCHED.clear();SW={id:null,run:false,t0:0,acc:0};clearInterval(tick);$("confirmBox").classList.remove("show");renderTop();renderEvals()});
+
+/* export */
+let DL=null;
+const st=$("exStatus");
+const fname=ext=>("verbetertijd-"+(S.vakken||"vak")+"-"+(S.periode||"")).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,"-").replace(/^-|-$/g,"")+"."+ext;
+if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>{DL=d;if(d){$("pdfBtn").disabled=false;$("csvBtn").disabled=false;st.textContent=""}else st.textContent="Exporteren werkt niet in deze weergave. Open de pagina in een browser."}).catch(()=>{st.textContent="Exporteren werkt niet in deze weergave."})}else{st.textContent="Exporteren werkt alleen in de gepubliceerde pagina."}
+async function saveFile(name,data){
+  try{await DL.save({filename:name,data});st.textContent=name+" opgeslagen."}
+  catch(e){const c=e&&e.code;st.textContent=c==="declined"?"Opslaan geannuleerd.":c==="rate_limited"?"Even wachten en opnieuw proberen.":c==="host_unavailable"?"Open de pagina in een browser of op een computer om op te slaan.":"Opslaan lukte niet."}
+}
+function csv(){
+  const q=v=>{const s=String(v??"");return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const d=x=>String(Math.round(x*100)/100).replace(".",",");
+  const rows=[["periode","vakken","evaluatie","vak","soort","duur_min","invoer","klas","leerlingen","min_gesloten","min_gemengd","min_open","min_rubric","min_mondeling","min_per_kopij","min_klas","totaal_min_evaluatie","uur_per_lln_per_examenuur_zonder_M","kopijen_gemeten_stopwatch"]];
+  S.evals.forEach((e,i)=>{const r=calc(e);klassenOf(e).forEach((k,j)=>{const ll=num(k.lln);const mk=e.mode==="lln"?r.per:(ll?num(e.klasMin[k.id])/ll:0);
+    rows.push([S.periode,S.vakken,label(e,i),vakOf(e),e.soort,num(e.duur)||"",e.mode==="lln"?"per kopij":"per klas",kName(k,S.klassen.indexOf(k)),ll,...PARTS.map(([p])=>e.mode==="lln"?d(num(e.parts[p])):""),d(mk),d(mk*ll),d(r.mins),r.factor===null?"":d(r.factor),e.laps.length])})});
+  return "﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
+}
+function pdf(){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4"});
+  const M=18,W=174;let y=20;const BLUE=[35,71,201],INK=[20,24,38],MUT=[85,92,112];
+  const res=S.evals.map(calc),tot=res.reduce((s,r)=>s+r.uren,0),tE=res.reduce((s,r,i)=>s+(S.evals[i].soort==="examen"?r.uren:0),0);
+  const para=(t,sz=10,col=INK,stl="normal")=>{doc.setFont("helvetica",stl);doc.setFontSize(sz);doc.setTextColor(...col);doc.splitTextToSize(t,W).forEach(l=>{if(y>280){doc.addPage();y=20}doc.text(l,M,y);y+=sz*0.45});y+=2};
+  const table=(head,body,opt={})=>{doc.autoTable(Object.assign({startY:y,head:[head],body,margin:{left:M,right:M},theme:"grid",styles:{font:"helvetica",fontSize:9,textColor:INK,lineColor:[226,229,238],lineWidth:0.2,cellPadding:1.8},headStyles:{fillColor:BLUE,textColor:255}},opt));y=doc.lastAutoTable.finalY+6};
+  const R={halign:"right"};
+  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(...INK);doc.text("Verbetertijd",M,y);y+=9;
+  para("Vak(ken): "+(S.vakken||"-")+"    Examenperiode: "+(S.periode||"-"),10,MUT);
+  para("Anoniem ingevuld. Opgemaakt op "+new Date().toLocaleDateString("nl-BE",{day:"numeric",month:"long",year:"numeric"})+".",10,MUT);
+  para("Totale verbetertijd: "+f1(tot)+" uur (examen "+f1(tE)+" uur, voorexamens "+f1(tot-tE)+" uur).",12,INK,"bold");
+  table(["Klas","Leerlingen"],S.klassen.map((k,j)=>[kName(k,j),String(num(k.lln))]),{columnStyles:{1:R},tableWidth:80});
+  table(["Evaluatie","Vak","Soort","Duur","Kopijen","Min/kopij","Uren"],S.evals.map((e,i)=>{const r=res[i];return [label(e,i),vakOf(e),e.soort==="examen"?"Examen":"Voorexamen",num(e.duur)?num(e.duur)+" min":"-",String(r.lln),r.lln&&r.mins?f1(r.perKopij):"-",f1(r.uren)]}),{columnStyles:{3:R,4:R,5:R,6:R}});
+  const pl=S.evals.filter(e=>e.mode==="lln");
+  if(pl.length){para("Verbetertijd per kopij, per soort vragen (minuten)",11,BLUE,"bold");
+    table(["Evaluatie",...PARTS.map(p=>p[1].replace(" (R)","").replace(" (M)","")),"Samen"],pl.map(e=>[label(e,S.evals.indexOf(e)),...PARTS.map(([p])=>f1(num(e.parts[p]))),f1(calc(e).per)]),{styles:{font:"helvetica",fontSize:8,cellPadding:1.5},columnStyles:{1:R,2:R,3:R,4:R,5:R,6:R}});}
+  S.evals.forEach((e,i)=>{const r=res[i];const notes=[];
+    if(e.mode==="klas")notes.push("tijd opgegeven per klas: "+klassenOf(e).map(k=>kName(k,S.klassen.indexOf(k))+" "+f1(num(e.klasMin[k.id]))+" min").join(", "));
+    if(e.laps.length)notes.push("gemeten met de stopwatch op "+e.laps.length+" kopijen");
+    if(r.factor!==null)notes.push("verbetertijd per leerling per examenuur (zonder mondeling): "+f2(r.factor)+" uur");
+    if(e.off.length)notes.push("niet afgenomen in: "+S.klassen.filter(k=>e.off.includes(k.id)).map(k=>kName(k,S.klassen.indexOf(k))).join(", "));
+    if(notes.length)para(label(e,i)+": "+notes.join("; ")+".",9,MUT)});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MUT);doc.text("Verbetertijd  |  pagina "+i+" van "+n,M,290)}
+  return doc.output("arraybuffer");
+}
+$("pdfBtn").addEventListener("click",()=>{if(!DL)return;if(!window.jspdf){st.textContent="De pdf-module kon niet laden. Herlaad de pagina.";return}let b;try{b=pdf()}catch(e){st.textContent="De pdf kon niet worden opgebouwd.";return}saveFile(fname("pdf"),b)});
+$("csvBtn").addEventListener("click",()=>{if(!DL)return;saveFile(fname("csv"),csv())});
+
+renderTop();renderEvals();
+}
+</script>
+</body>
+</html>
